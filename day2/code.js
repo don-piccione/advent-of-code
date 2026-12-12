@@ -31,7 +31,7 @@ fs.readFile('input.txt', 'utf8', (err, data) => {
             }
             return value
         }
-        const getEdgeFragments = ({low, high, totalDigits, fragmentDigits}) => {
+        const getEdgeFragments = ({low, high, fragmentDigits, totalDigits }) => {
             const repetitions = totalDigits/fragmentDigits
             
             const lowFragment = Math.trunc(low / 10**(totalDigits - fragmentDigits))
@@ -42,37 +42,33 @@ fs.readFile('input.txt', 'utf8', (err, data) => {
             const highestGuess = buildValue(highFragment, fragmentDigits, repetitions)
             const highestPossible = highestGuess <= high ? highFragment : highFragment - 1
             if (lowestPossible <= highestPossible) return {lowerEdgeFragment: lowestPossible, higherEdgeFragment: highestPossible}
-        }   
+        }  
+        const getRanges = (a, b, digitsGap) => {
+            const digits = Math.log(b) * Math.LOG10E + 1 | 0;  // Source - https://stackoverflow.com/a/14879700
+            if (digitsGap === 0) return [{
+                low: a,
+                high: b,
+                digits: digits
+            }]
+
+            const threshold = 10**(digits - 1);
+            const range = {
+                low: threshold,
+                high: b,
+                digits: digits
+            } 
+            const result = getRanges(a, threshold - 1, digitsGap - 1)
+            return [...result, range]
+        }
         const ranges = data
             .split(/,\n|,/)
             .map(r => r.split('-'))
             .flatMap (x => {
                 const a = parseInt(x[0]);
                 const b = parseInt(x[1]);
-                const digits = x[1].length;
                 const digitsGap = x[1].length - x[0].length;
-                if (digitsGap === 0) return {
-                    low: a,
-                    high: b,
-                    digits: digits
-                }
-                if (digitsGap === 1) {
-                    const threshold = 10**(x[1].length - 1);
-                    const splitRanges = [
-                        {
-                            low: a, 
-                            high: threshold - 1,
-                            digits: digits - 1
-                        }, 
-                        {
-                            low: threshold, 
-                            high: b,
-                            digits: digits
-                        }
-                    ]  
-                    return splitRanges             
-                }
-                
+                const ranges = getRanges(a, b, digitsGap)
+                return ranges
             })
         const twice = new Set();
         const values = new Set();
